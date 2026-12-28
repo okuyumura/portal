@@ -84,8 +84,21 @@
   <!-- Android で Chrome 以外（LINE WORKS の中など） -->
   <div class="card" id="cAndroidOther" hidden>
     <h2>Android に入れる</h2>
-    <div class="warn">この画面では入れられません。右上の「︙」から<b>「Chromeで開く」</b>（または「ブラウザで開く」）を押して、もう一度このページを開いてください。</div>
-    <p class="note">Chromeで開くと「アプリとして入れる」ボタンが出ます。出ないときは、右上の「︙」→<b>「ホーム画面に追加」</b>→<b>「インストール」</b>でも入れられます。</p>
+    <div class="warn">この画面（LINE WORKS など）の中では入れられません。下のボタンで Chrome を開いてください。</div>
+    <a class="big" id="btnChrome" href="#">Chromeで開く</a>
+    <p class="note">Chromeが開いたら、もう一度この画面が出ます。そこで「アプリとして入れる」を押してください。</p>
+    <p class="note">ボタンで開かないときは <button id="btnCopy" style="border:1px solid var(--line);background:#F7F9FA;border-radius:8px;padding:4px 10px;font-family:inherit;font-size:13.5px">このページのURLをコピー</button> を押して、Chromeのアドレス欄に貼り付けてください。</p>
+  </div>
+
+  <!-- Android の Chrome でボタンが出ないとき -->
+  <div class="card" id="cAndroidChrome" hidden>
+    <h2>Android に入れる</h2>
+    <ol>
+      <li>右上の <b>︙</b>（点が縦に3つ）を押す</li>
+      <li><b>「ホーム画面に追加」</b>（または <b>「アプリをインストール」</b>）を押す</li>
+      <li><b>「インストール」</b>（または <b>「追加」</b>）を押す</li>
+    </ol>
+    <p class="note">ホーム画面に扉のアイコンが入ります。</p>
   </div>
 
   <!-- パソコンでボタンが出ないとき -->
@@ -121,13 +134,20 @@
   else if (isAndroid && inApp) { show('cAndroidOther'); }
   else {
     // ボタンが出るのを少し待ち、出なければ手順を見せる
-    setTimeout(function () { if (!deferred) { if (isAndroid) show('cAndroidOther'); else show('cPcOther'); } }, 2500);
+    setTimeout(function () { if (!deferred) { if (isAndroid) show('cAndroidChrome'); else show('cPcOther'); } }, 3000);
   }
 
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); deferred = e;
-    hide('cPcOther'); hide('cAndroidOther'); show('cInstall');
+    hide('cPcOther'); hide('cAndroidOther'); hide('cAndroidChrome'); show('cInstall');
   });
+  var here = location.href.split('#')[0].split('?')[0];
+  document.getElementById('btnChrome').href = 'intent://' + here.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(here) + ';end';
+  document.getElementById('btnCopy').onclick = function () {
+    var done = function () { document.getElementById('btnCopy').textContent = 'コピーしました'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(here).then(done, function () { prompt('このURLをコピーしてください', here); });
+    else prompt('このURLをコピーしてください', here);
+  };
   document.getElementById('btnInstall').onclick = function () {
     if (!deferred) return;
     deferred.prompt();
